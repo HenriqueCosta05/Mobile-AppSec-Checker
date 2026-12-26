@@ -17,17 +17,30 @@ const staticFindings = (config: any, file: string): Finding[] => {
   return findings;
 };
 
+const ENABLED = /^(true|yes)$/i;
+const EXCEPTION = 'NS(?:Temporary)?(?:ThirdParty)?Exception';
+const DYNAMIC_KEYS: { key: string; weak: RegExp; severity: Finding['severity'] }[] = [
+  { key: 'NSAllowsArbitraryLoads', weak: ENABLED, severity: 'fail' },
+  { key: 'usesCleartextTraffic', weak: ENABLED, severity: 'fail' },
+  { key: 'NSAllowsArbitraryLoads(?:InWebContent|ForMedia)', weak: ENABLED, severity: 'warn' },
+  { key: `${EXCEPTION}AllowsInsecureHTTPLoads`, weak: ENABLED, severity: 'warn' },
+  { key: `${EXCEPTION}MinimumTLSVersion`, weak: /^TLSv1\.[01]$/i, severity: 'warn' },
+  { key: `${EXCEPTION}RequiresForwardSecrecy`, weak: /^(false|no)$/i, severity: 'warn' },
+];
+
 /** app.config.js is code from the target project, so it is pattern-matched and never executed. */
 const dynamicFindings = (source: string, file: string): Finding[] => {
   const code = stripComments(source);
   const findings: Finding[] = [];
-  for (const key of ['NSAllowsArbitraryLoads', 'usesCleartextTraffic']) {
-    for (const match of code.matchAll(new RegExp(`\\b${key}\\b["']?\\s*:\\s*([^,}\\n]+)`, 'g'))) {
-      const value = match[1].trim();
-      if (value === 'false') continue;
+  for (const { key, weak, severity } of DYNAMIC_KEYS) {
+    for (const match of code.matchAll(new RegExp(`\\b(?:${key})\\b["']?\\s*:\\s*([^,}\\n]+)`, 'g'))) {
+      const value = match[1].trim().replace(/^["'`]|["'`]$/g, '');
+      const literal = /^(true|false|yes|no|TLSv1\.\d)$/i.test(value);
+      if (literal && !weak.test(value)) continue;
+      const name = match[0].split(/["':\s]/)[0];
       findings.push({
-        severity: value === 'true' ? 'fail' : 'warn',
-        message: value === 'true' ? `${key}: true (static text match)` : `${key} is computed at build time; verify it`,
+        severity: literal ? severity : 'warn',
+        message: literal ? `${name}: ${value} (static text match)` : `${name} is computed at build time; verify it`,
         file,
         line: lineAt(code, match.index),
       });

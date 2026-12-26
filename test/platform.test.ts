@@ -6,6 +6,7 @@ import { iosConfig } from '../src/checks/ios-config';
 import { MASVS_CHECKLIST } from '../src/checks/masvs';
 import { tlsPinning } from '../src/checks/tls-pinning';
 import { tokenStorage } from '../src/checks/token-storage';
+import { atsFindings } from '../src/lib/ats';
 import { createContext } from '../src/run';
 import type { CheckResult } from '../src/types';
 import { context, tempApp } from './helpers';
@@ -43,6 +44,40 @@ test('ios: flags ATS and entitlements; missing ATS key is the secure default', a
 test('ios: an app folder ending in "Test" is still checked', async () => {
   const plist = '<plist version="1.0"><dict><key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict></dict></plist>';
   assert.equal((await iosConfig(createContext(tempApp({ 'ios/SpeedTest/Info.plist': plist })))).status, 'fail');
+});
+
+test('ats: a present but weak dictionary is flagged even without NSAllowsArbitraryLoads', () => {
+  const domain = (rules: object) => ({ NSExceptionDomains: { 'a.invalid': rules } });
+  for (const weak of [
+    { NSAllowsArbitraryLoadsInWebContent: true },
+    { NSAllowsArbitraryLoads: 'YES' },
+    domain({ NSExceptionAllowsInsecureHTTPLoads: true }),
+    domain({ NSThirdPartyExceptionAllowsInsecureHTTPLoads: true }),
+    domain({ NSTemporaryExceptionMinimumTLSVersion: 'TLSv1.0' }),
+    domain({ NSTemporaryThirdPartyExceptionRequiresForwardSecrecy: false }),
+  ]) {
+    assert.equal(atsFindings(weak, 'Info.plist').length, 1, JSON.stringify(weak));
+  }
+  assert.equal(atsFindings({ NSAllowsArbitraryLoads: false, ...domain({ NSIncludesSubdomains: true }) }, 'x').length, 0);
+});
+
+test('expo dynamic config: weak ATS exceptions are matched', async () => {
+  const app = tempApp(
+    {
+      'app.config.js': `module.exports = { ios: { infoPlist: { NSAppTransportSecurity: {
+        NSAllowsArbitraryLoads: false,
+        NSExceptionDomains: { 'a.invalid': {
+          NSExceptionAllowsInsecureHTTPLoads: true,
+          NSExceptionMinimumTLSVersion: 'TLSv1.1',
+          NSThirdPartyExceptionRequiresForwardSecrecy: false,
+          NSExceptionRequiresForwardSecrecy: true,
+        } } } } } };`,
+    },
+    { expo: '52.0.0' },
+  );
+  const outcome = await expoConfig(createContext(app));
+  assert.equal(outcome.status, 'warn');
+  assert.deepEqual(outcome.findings.map((f) => f.line).sort(), [4, 5, 6]);
 });
 
 test('expo config: static and dynamic config, without executing it', async () => {
