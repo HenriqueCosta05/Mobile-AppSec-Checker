@@ -1,11 +1,10 @@
-import { readInside, walk } from '../lib/files';
+import { IGNORE_MARKER, readInside, walk } from '../lib/files';
 import { fromFindings } from '../lib/result';
 import type { Check, Finding } from '../types';
 
 const SCANNED = /(\.([cm]?[jt]sx?|json|ya?ml|xml|plist|gradle|kts|properties|java|kt|swift|m|mm|h|xcconfig|entitlements|toml|sh)|(^|\/)(\.env[^/]*|Podfile|Fastfile|Appfile))$/;
 const LOCKFILE = /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|Podfile\.lock)$/;
 const UNQUOTED_FILES = /(^|\/)\.env[^/]*$|\.(properties|xcconfig|ya?ml|toml|sh)$/;
-const IGNORE_MARKER = 'mobile-appsec-ignore';
 
 const KNOWN: { name: string; pattern: RegExp; severity: Finding['severity'] }[] = [
   { name: 'AWS access key ID', pattern: /\b(AKIA|ASIA)[0-9A-Z]{16}\b/, severity: 'fail' },
@@ -36,12 +35,45 @@ const looksSecret = (value: string): boolean =>
   /[A-Za-z]/.test(value) &&
   entropy(value) >= (/^[0-9a-f]+$/i.test(value) ? 3 : 3.3);
 
-const assignedSecret = (line: string, file: string): string | undefined => {
+const PASSWORD_NAME = /(passw(or)?d|passwd|pwd)$/i;
+const UI_IDENTIFIER = /(screen|field|input|label|route|key|url)$/i;
+const SINGLE_WORD = /^[A-Z]?[a-z]+$/;
+
+const normalize = (text: string): string => text.replace(/[^A-Za-z]/g, '').toLowerCase();
+
+/**
+ * Real passwords often have no digits and low entropy, so only the name gives them away. So do form
+ * labels, field names and route names, which are excluded here; what is left is still only a warning.
+ */
+const looksPassword = (name: string, value: string, quoted: boolean): boolean => {
+  const bare = normalize(name);
+  return (
+    PASSWORD_NAME.test(name) &&
+    value.length >= 8 &&
+    !/\s/.test(value) &&
+    !value.startsWith('/') &&
+    !PLACEHOLDER.test(value) &&
+    !UI_IDENTIFIER.test(value) &&
+    !(quoted && SINGLE_WORD.test(value)) &&
+    normalize(value) !== bare &&
+    // "ResetPassword..." under RESET_PASSWORD is a name; "SuperSecretPassword" under password is not.
+    (bare === 'password' || !normalize(value).includes(bare))
+  );
+};
+
+type Assignment = { name: string; severity: Finding['severity'] };
+
+const assignedSecret = (line: string, file: string): Assignment | undefined => {
   const candidates = [
-    ...[...line.matchAll(QUOTED)].map((m) => [m[1], m[3]]),
-    ...(UNQUOTED_FILES.test(file) ? [...line.matchAll(UNQUOTED)].map((m) => [m[1], m[2]]) : []),
+    ...[...line.matchAll(QUOTED)].map((m) => ({ name: m[1], value: m[3], quoted: true })),
+    ...(UNQUOTED_FILES.test(file)
+      ? [...line.matchAll(UNQUOTED)].map((m) => ({ name: m[1], value: m[2], quoted: false }))
+      : []),
   ];
-  return candidates.find(([name, value]) => SENSITIVE_NAME.test(name) && looksSecret(value))?.[0];
+  const strong = candidates.find(({ name, value }) => SENSITIVE_NAME.test(name) && looksSecret(value));
+  if (strong) return { name: strong.name, severity: 'fail' };
+  const weak = candidates.find(({ name, value, quoted }) => looksPassword(name, value, quoted));
+  return weak && { name: weak.name, severity: 'warn' };
 };
 
 export const secrets: Check = ({ root }) => {
@@ -60,8 +92,8 @@ export const secrets: Check = ({ root }) => {
     content.split('\n').forEach((line, index) => {
       const known = KNOWN.find(({ pattern }) => pattern.test(line));
       // The generic heuristic is costly and noisy on minified lines; known formats still run on them.
-      const name = known || line.length > 5000 ? undefined : assignedSecret(line, file);
-      if (!known && !name) return;
+      const assigned = known || line.length > 5000 ? undefined : assignedSecret(line, file);
+      if (!known && !assigned) return;
       if (line.includes(IGNORE_MARKER)) {
         ignored += 1;
         return;
@@ -69,8 +101,8 @@ export const secrets: Check = ({ root }) => {
       // The matched value is deliberately never placed in the message.
       const message = known
         ? `${known.name} [value redacted]`
-        : `High-entropy value assigned to "${name}" [value redacted]`;
-      findings.push({ severity: known?.severity ?? 'fail', message, file, line: index + 1 });
+        : `${assigned!.severity === 'fail' ? 'High-entropy value' : 'Possible password'} assigned to "${assigned!.name}" [value redacted]`;
+      findings.push({ severity: known?.severity ?? assigned!.severity, message, file, line: index + 1 });
     });
   }
 

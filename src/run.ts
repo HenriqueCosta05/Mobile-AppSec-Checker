@@ -7,6 +7,7 @@ import { expoConfig } from './checks/expo-config';
 import { iosConfig } from './checks/ios-config';
 import { secrets } from './checks/secrets';
 import { tlsPinning } from './checks/tls-pinning';
+import { tlsValidation } from './checks/tls-validation';
 import { tokenStorage } from './checks/token-storage';
 import { readInside } from './lib/files';
 import { result } from './lib/result';
@@ -20,6 +21,7 @@ const CHECKS: [string, Check][] = [
   ['expo-config', expoConfig],
   ['token-storage', tokenStorage],
   ['tls-pinning', tlsPinning],
+  ['tls-validation', tlsValidation],
 ];
 
 export const execRunner: Runner = (command, args, cwd) =>

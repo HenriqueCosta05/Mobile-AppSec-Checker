@@ -1,11 +1,26 @@
-import { lineAt, readInside, stripComments, walk } from '../lib/files';
+import { lineAt, readInside, stripComments, TEST_FILE, walk } from '../lib/files';
 import { fromFindings } from '../lib/result';
 import type { Check, Finding } from '../types';
 
 const SOURCE = /\.[cm]?[jt]sx?$/;
-const TEST_FILE = /(^|\/)(__tests__|__mocks__)\/|\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)jest\./;
 const WRITE = /\bAsyncStorage\s*\.\s*(setItem|mergeItem|multiSet|multiMerge)\s*\(\s*([^;\n]{0,120})/g;
 const SENSITIVE = /(token|secret|passw(or)?d|credential|jwt|refresh|session|api[_-]?key)/i;
+
+const REFERENCE = /[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*/g;
+
+/**
+ * String values that the key argument can refer to, when declared in the same file: `KEY` as a
+ * variable, `KEYS.session` as a property. Imported constants are not followed.
+ */
+const referencedValues = (code: string, argument: string): string[] =>
+  (argument.match(REFERENCE) ?? []).flatMap((reference) => {
+    const parts = reference.split('.');
+    const name = parts[parts.length - 1].replace(/\$/g, '\\$');
+    const declaration =
+      parts.length > 1 ? `(?<![\\w$])${name}\\s*:` : `\\b(?:const|let|var)\\s+${name}(?![\\w$])(?:\\s*:\\s*\\w+)?\\s*=`;
+    const pattern = new RegExp(`${declaration}\\s*(["'\`])([^"'\`\\n]*)\\1`, 'g');
+    return [...code.matchAll(pattern)].map((match) => match[2]);
+  });
 
 /** Writes only: reading or removing a key does not put a credential in plaintext storage. */
 export const tokenStorage: Check = (context) => {
@@ -17,7 +32,8 @@ export const tokenStorage: Check = (context) => {
     if (content === undefined || !content.includes('AsyncStorage')) continue;
     const code = stripComments(content);
     for (const match of code.matchAll(WRITE)) {
-      if (!SENSITIVE.test(match[2])) continue;
+      const key = match[1].startsWith('multi') ? match[2] : match[2].split(',')[0];
+      if (![match[2], ...referencedValues(code, key)].some((text) => SENSITIVE.test(text))) continue;
       findings.push({
         severity: 'warn',
         message: '[heuristic] credential-like value written to unencrypted AsyncStorage',

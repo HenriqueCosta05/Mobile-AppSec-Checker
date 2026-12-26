@@ -23,7 +23,7 @@ test('JSON report, exit 1 on failures, target left untouched', () => {
   const run = cli(fixture('vulnerable-app'), '--json', '--skip-audit');
   assert.equal(run.status, 1, run.stderr);
   const report = JSON.parse(run.stdout);
-  assert.equal(report.results.length, 7);
+  assert.equal(report.results.length, 8);
   assert.ok(!run.stdout.includes('AKIAFAKE'));
   assert.equal(snapshot(fixture('vulnerable-app')), before);
 });
