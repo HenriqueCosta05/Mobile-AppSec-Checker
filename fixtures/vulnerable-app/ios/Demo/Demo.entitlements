@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>get-task-allow</key><true/>
+  <key>com.apple.developer.associated-domains</key><array><string>applinks:*.demo.invalid</string></array>
+</dict></plist>

@@ -1,0 +1,6 @@
+{
+  "name": "vulnerable-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": { "expo": "^52.0.0", "react-native": "^0.76.0", "@react-native-async-storage/async-storage": "^2.0.0" }
+}

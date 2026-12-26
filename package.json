@@ -1,0 +1,30 @@
+{
+  "name": "rn-appsec-checkup",
+  "version": "0.1.0",
+  "description": "Static, read-only security posture checks for your own React Native / Expo apps",
+  "bin": {
+    "rn-appsec-checkup": "bin/rn-appsec-checkup.js"
+  },
+  "files": [
+    "bin",
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "test": "rm -rf dist-test && tsc -p tsconfig.test.json && node --test dist-test/test/*.test.js",
+    "prepare": "npm run build"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "fast-xml-parser": "^5.12.2",
+    "plist": "^6.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/plist": "^3.0.5",
+    "typescript": "^7.1.2"
+  }
+}

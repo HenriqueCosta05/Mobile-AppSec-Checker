@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application android:debuggable="true" android:allowBackup="true" android:usesCleartextTraffic="true"
+      android:networkSecurityConfig="@xml/network_security_config">
+    <activity android:name=".MainActivity" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+    <activity android:name=".AdminActivity" android:exported="true"/>
+    <provider android:name=".DataProvider" android:authorities="demo.data" android:exported="true"/>
+    <service android:name=".GuardedService" android:exported="true" android:permission="demo.PERMISSION"/>
+    <receiver android:name=".LegacyReceiver"><intent-filter><action android:name="demo.PING"/></intent-filter></receiver>
+  </application>
+</manifest>
