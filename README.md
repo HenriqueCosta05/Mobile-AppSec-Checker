@@ -68,7 +68,7 @@ the request. Consequences:
 
 ## CI (GitHub Actions)
 
-Pin `ref` to a commit SHA.
+`ref` is pinned to a commit SHA; bump it deliberately when you want a newer version.
 
 ```yaml
 name: appsec
@@ -85,7 +85,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: HenriqueCosta05/Mobile-AppSec-Checker
-          ref: main
+          ref: 41546081f001f1f598f9cd4310676228ba352791
           path: checker
           # token: ${{ secrets.CHECKER_REPO_TOKEN }}   # if the tool repository is private
       - uses: actions/setup-node@v4
