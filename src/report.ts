@@ -17,7 +17,7 @@ export const renderText = (target: string, results: CheckResult[]): string => {
   const width = Math.max(...results.map((r) => r.title.length));
   const rule = `${'-'.repeat(6)}+-${'-'.repeat(width)}-+-${'-'.repeat(40)}`;
   const lines = [
-    `rn-appsec-checkup: ${clean(target)}`,
+    `mobile-appsec-checker: ${clean(target)}`,
     '',
     `STATUS| ${'CHECK'.padEnd(width)} | REASON`,
     rule,

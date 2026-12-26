@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fixture, REPO, tempApp } from './helpers';
 
 const cli = (...args: string[]) =>
-  spawnSync(process.execPath, [path.join(REPO, 'bin/rn-appsec-checkup.js'), ...args], { encoding: 'utf8' });
+  spawnSync(process.execPath, [path.join(REPO, 'bin/mobile-appsec-checker.js'), ...args], { encoding: 'utf8' });
 
 const snapshot = (root: string): string =>
   (fs.readdirSync(root, { recursive: true }) as string[])

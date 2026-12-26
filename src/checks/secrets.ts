@@ -5,7 +5,7 @@ import type { Check, Finding } from '../types';
 const SCANNED = /(\.([cm]?[jt]sx?|json|ya?ml|xml|plist|gradle|kts|properties|java|kt|swift|m|mm|h|xcconfig|entitlements|toml|sh)|(^|\/)(\.env[^/]*|Podfile|Fastfile|Appfile))$/;
 const LOCKFILE = /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|Podfile\.lock)$/;
 const UNQUOTED_FILES = /(^|\/)\.env[^/]*$|\.(properties|xcconfig|ya?ml|toml|sh)$/;
-const IGNORE_MARKER = 'rn-appsec-ignore';
+const IGNORE_MARKER = 'mobile-appsec-ignore';
 
 const KNOWN: { name: string; pattern: RegExp; severity: Finding['severity'] }[] = [
   { name: 'AWS access key ID', pattern: /\b(AKIA|ASIA)[0-9A-Z]{16}\b/, severity: 'fail' },

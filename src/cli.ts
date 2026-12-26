@@ -2,7 +2,7 @@ import { parseArgs } from 'node:util';
 import { renderJson, renderText, summarize } from './report';
 import { createContext, runChecks, UsageError } from './run';
 
-const HELP = `Usage: rn-appsec-checkup <path-to-rn-or-expo-app> [options]
+const HELP = `Usage: mobile-appsec-checker <path-to-rn-or-expo-app> [options]
 
 Static, read-only security checks for React Native / Expo apps you own.
 

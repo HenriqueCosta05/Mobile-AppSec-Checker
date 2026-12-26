@@ -79,7 +79,7 @@ export const parseAudit = (manager: Manager, { code, stdout }: CommandResult): C
  */
 const stage = (context: Context, lockfile: string): string => {
   const { root, pkg } = context;
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'rn-appsec-audit-'));
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'mobile-appsec-audit-'));
   const manifest = { ...pkg };
   delete manifest.devEngines;
   // Corepack may download whatever packageManager points at, so only exact Berry releases survive.

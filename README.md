@@ -1,4 +1,4 @@
-# rn-appsec-checkup
+# mobile-appsec-checker
 
 Static, read-only security posture checks for React Native and Expo apps **you own**. It reads files in the
 directory you pass and never modifies it, runs none of its code, and never contacts your app or backend.
@@ -11,11 +11,11 @@ The package is **not published to npm yet**, so run it from a clone:
 
 ```sh
 npm install                 # also builds
-node bin/rn-appsec-checkup.js /path/to/your/app
-node bin/rn-appsec-checkup.js fixtures/vulnerable-app --skip-audit   # sample with intentional findings
+node bin/mobile-appsec-checker.js /path/to/your/app
+node bin/mobile-appsec-checker.js fixtures/vulnerable-app --skip-audit   # sample with intentional findings
 ```
 
-After publishing: `npx rn-appsec-checkup /path/to/your/app`.
+After publishing: `npx mobile-appsec-checker /path/to/your/app`.
 
 | Option         | Effect |
 | -------------- | ------ |
@@ -49,7 +49,7 @@ A missing `NSAppTransportSecurity` key is **not** flagged: that is the secure iO
 ### Secrets
 
 The whole project is scanned (including `.env*` files), except `node_modules`, `Pods` and build output. Values are
-never printed. Silence a confirmed false positive by putting `rn-appsec-ignore` in a comment on the same line;
+never printed. Silence a confirmed false positive by putting `mobile-appsec-ignore` in a comment on the same line;
 the report counts suppressions.
 
 A local, git-ignored `.env` is reported too. React Native env values commonly end up in the app bundle, so treat
@@ -68,7 +68,7 @@ the request. Consequences:
 
 ## CI (GitHub Actions)
 
-Replace `<owner>` with where this repository lives, and pin `ref` to a commit SHA.
+Pin `ref` to a commit SHA.
 
 ```yaml
 name: appsec
@@ -76,7 +76,7 @@ on: [pull_request]
 permissions:
   contents: read
 jobs:
-  checkup:
+  appsec:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -84,17 +84,17 @@ jobs:
           path: app
       - uses: actions/checkout@v4
         with:
-          repository: <owner>/rn-appsec-checkup
+          repository: HenriqueCosta05/Mobile-AppSec-Checker
           ref: main
-          path: checkup
-          # token: ${{ secrets.CHECKUP_REPO_TOKEN }}   # if the tool repository is private
+          path: checker
+          # token: ${{ secrets.CHECKER_REPO_TOKEN }}   # if the tool repository is private
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm ci
-        working-directory: checkup
+        working-directory: checker
       - run: corepack enable   # provides yarn and pnpm
-      - run: node checkup/bin/rn-appsec-checkup.js app --strict
+      - run: node checker/bin/mobile-appsec-checker.js app --strict
 ```
 
 `--strict` matters in CI: without it, an audit that could not run (offline, registry outage) is only a warning and

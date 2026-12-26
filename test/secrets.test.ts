@@ -28,7 +28,7 @@ test('scans outside src/, skips node_modules, honours the ignore marker', async 
     'keys.json': JSON.stringify({ pem: header }),
     'node_modules/x/index.js': `const k = '${FAKE}';`,
     'min.json': JSON.stringify({ pad: 'a'.repeat(6000), k: FAKE }),
-    'constants/a.ts': `const k = '${FAKE}'; // rn-appsec-ignore`,
+    'constants/a.ts': `const k = '${FAKE}'; // mobile-appsec-ignore`,
   });
   const outcome = await secrets(createContext(root));
   assert.deepEqual(outcome.findings.map((f) => f.file).sort(), ['App.tsx', 'keys.json', 'min.json']);
