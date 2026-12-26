@@ -66,6 +66,37 @@ the request. Consequences:
 - The lockfile must be in the directory you pass. In a monorepo, the audit reports that it did not run.
 - The package manager must be on `PATH`. Yarn Berry also needs `packageManager` in `package.json` (Corepack).
 
+## How it works
+
+```mermaid
+flowchart TD
+    start(["mobile-appsec-checker PATH and flags"]) --> valid{"Valid arguments, and PATH has a package.json<br/>that depends on react-native or expo?"}
+    valid -- no --> usage(["Exit 2, no report"])
+    valid -- yes --> c1
+
+    subgraph checks ["Checks, run one after another. A check that crashes is recorded as fail"]
+        direction TB
+        c1["1. Dependency audit"] --> c2["2. Hardcoded secrets"]
+        c2 --> c3["3. Android manifest and network security config"]
+        c3 --> c4["4. iOS Info.plist and entitlements"]
+        c4 --> c5["5. Expo config"]
+        c5 --> c6["6. Credential storage heuristic (never fails)"]
+        c6 --> c7["7. TLS pinning presence (never fails)"]
+    end
+
+    c7 --> results["One result per check:<br/>pass, warn, fail or skip, with findings"]
+    results --> format{"--json?"}
+    format -- no --> table["Console table, findings and summary"]
+    format -- yes --> json["JSON: target, summary, results, manualChecklist"]
+    masvs["OWASP MASVS checklist<br/>MANUAL, NOT AUTOMATED"] -. "included in either format,<br/>never evaluated" .-> format
+    table --> code{"Any fail, or<br/>--strict and any warn?"}
+    json --> code
+    code -- yes --> one(["Exit 1"])
+    code -- no --> zero(["Exit 0"])
+```
+
+The dependency audit has the most moving parts; see [docs/architecture.md](docs/architecture.md).
+
 ## CI (GitHub Actions)
 
 `ref` is pinned to a commit SHA; bump it deliberately when you want a newer version.
