@@ -33,12 +33,13 @@ is not a React Native / Expo project.
 | Check | Fails on | Warns on |
 | ----- | -------- | -------- |
 | Dependency vulnerabilities (npm, pnpm, yarn, yarn Berry) | critical or high | moderate, low, info, **or the audit could not run** |
-| Hardcoded secrets | AWS key IDs, private key blocks, GitHub / Slack / Stripe live tokens, high-entropy values assigned to `*key` / `*secret` / `*token` / `*password` names | Google API keys (often public by design; verify restrictions) |
+| Hardcoded secrets | AWS key IDs, private key blocks, GitHub / Slack / Stripe live tokens, high-entropy values assigned to `*key` / `*secret` / `*token` / `*password` names | Google API keys (often public by design; verify restrictions), other literals assigned to `*password` / `*pwd` names |
 | Android manifest and network security config | `debuggable`, cleartext traffic, unguarded exported `provider` | backups allowed without `fullBackupContent`, other unguarded exported components, user CAs, per-domain cleartext |
 | iOS Info.plist and entitlements | `NSAllowsArbitraryLoads`, `get-task-allow` | other ATS weakenings, wildcard associated domains or keychain groups |
 | Expo config (`app.json`, `app.config.*`) | cleartext traffic or ATS disabled | values computed at build time |
 | Credential storage (heuristic) | never | token-like `AsyncStorage` writes |
 | TLS pinning | never | no pinning library or native configuration found |
+| TLS certificate validation (JS, `.env*`, `package.json`) | `rejectUnauthorized: false`, `NODE_TLS_REJECT_UNAUTHORIZED=0`, `trusty: true`, `disableAllSecurity: true` | never |
 
 A report also includes a manual OWASP MASVS checklist (STORAGE, NETWORK, AUTH). The tool verifies none of it.
 
@@ -49,7 +50,7 @@ A missing `NSAppTransportSecurity` key is **not** flagged: that is the secure iO
 ### Secrets
 
 The whole project is scanned (including `.env*` files), except `node_modules`, `Pods` and build output. Values are
-never printed. Silence a confirmed false positive by putting `mobile-appsec-ignore` in a comment on the same line;
+never printed. Silence a confirmed false positive (also for the TLS validation check) by putting `mobile-appsec-ignore` in a comment on the same line;
 the report counts suppressions.
 
 A local, git-ignored `.env` is reported too. React Native env values commonly end up in the app bundle, so treat
@@ -68,7 +69,7 @@ the request. Consequences:
 
 ## How it works
 
-![Map of a mobile-appsec-checker run. Invalid arguments or a non React Native app exit 2. Otherwise seven checks run in order, each reading specific project files: dependency audit, hardcoded secrets, Android hardening, iOS transport security and entitlements, and Expo config can fail; credential storage and TLS pinning only warn. The results feed a console or JSON report, an exit code of 1 on any fail (or any warn with --strict), and a manual OWASP MASVS checklist that is not verified.](docs/diagrams/check-map.svg)
+![Map of a mobile-appsec-checker run. Invalid arguments or a non React Native app exit 2. Otherwise eight checks run in order, each reading specific project files: dependency audit, hardcoded secrets, Android hardening, iOS transport security and entitlements, Expo config and TLS certificate validation can fail; credential storage and TLS pinning only warn. The results feed a console or JSON report, an exit code of 1 on any fail (or any warn with --strict), and a manual OWASP MASVS checklist that is not verified.](docs/diagrams/check-map.svg)
 
 The dependency audit has the most moving parts; see [docs/architecture.md](docs/architecture.md).
 
@@ -113,6 +114,9 @@ This is not a penetration test or a MASVS review. A clean report means these spe
 - **Static only.** No runtime behaviour, traffic, device or backend is examined.
 - **Heuristics.** Secret, credential-storage, pinning and `app.config.*` checks match text. Expect false positives
   and false negatives (indirection, wrappers, concatenation, values built at runtime).
+- **Narrow TLS and storage matching.** Native trust managers and `URLSession` delegates are not analysed, and
+  storage keys imported from another file are not followed. Plain React Native `fetch` ignores
+  `rejectUnauthorized`; it takes effect in Node scripts and in libraries that honour it.
 - **Source files, not the shipped binary.** Only the `main` Android manifest is read: not flavor or build-type
   manifests, and not what libraries merge in. Xcode build settings are not evaluated.
 - **Expo CNG.** Without `android/` and `ios/`, native checks are skipped. Run `expo prebuild` on a **copy** first

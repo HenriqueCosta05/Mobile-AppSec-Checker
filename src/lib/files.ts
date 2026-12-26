@@ -3,6 +3,9 @@ import path from 'node:path';
 
 const MAX_BYTES = 1024 * 1024;
 
+export const IGNORE_MARKER = 'mobile-appsec-ignore';
+export const TEST_FILE = /(^|\/)(__tests__|__mocks__)\/|\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)jest\./;
+
 const ALWAYS_SKIPPED = new Set(['node_modules', '.git', 'Pods']);
 const GENERATED = new Set(['build', 'dist', '.gradle', '.expo', '.cxx', 'coverage', 'DerivedData']);
 
