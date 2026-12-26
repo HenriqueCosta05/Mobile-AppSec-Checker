@@ -120,3 +120,7 @@ This is not a penetration test or a MASVS review. A clean report means these spe
 npm test
 npm run build
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
