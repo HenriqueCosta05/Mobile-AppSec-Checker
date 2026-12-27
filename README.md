@@ -1,4 +1,13 @@
-# mobile-appsec-checker
+<h1 align="center">mobile-appsec-checker</h1>
+<h3 align="center">Static, read-only security checks for React Native and Expo apps you own</h3>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Node.js-5FA04E?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/React_Native-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React Native" />
+  <img src="https://img.shields.io/badge/Expo-000020?style=for-the-badge&logo=expo&logoColor=white" alt="Expo" />
+  <img src="https://img.shields.io/badge/License-MIT-1E40AF?style=for-the-badge" alt="License MIT" />
+</p>
 
 Static, read-only security posture checks for React Native and Expo apps **you own**. It reads files in the
 directory you pass and never modifies it, runs none of its code, and never contacts your app or backend.
