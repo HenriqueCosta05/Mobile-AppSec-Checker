@@ -1,4 +1,4 @@
-<h1 align="center">mobile-appsec-checker</h1>
+<h1 align="center">VulnerabilityScanner</h1>
 <h3 align="center">Static, read-only security checks for React Native and Expo apps you own</h3>
 
 <p align="center">
